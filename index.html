@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>AquaFlow Swim School | Complete Management System</title>
+    <!-- Font Awesome & Google Fonts -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,400;14..32,500;14..32,600;14..32,700&display=swap" rel="stylesheet">
+    <!-- Stripe dummy library for demo -->
+    <script src="https://js.stripe.com/v3/"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Inter', sans-serif;
+        }
+
+        body {
+            background: #f0f7ff;
+            padding: 20px;
+        }
+
+        /* main container */
+        .app-container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 32px;
+            box-shadow: 0 20px 35px -10px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+
+        /* header */
+        .header {
+            background: linear-gradient(135deg, #0a4b7a 0%, #0e5a8b 100%);
+            color: white;
+            padding: 20px 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+        .logo h2 { font-weight: 700; letter-spacing: -0.5px; }
+        .logo span { font-weight: 300; font-size: 0.9rem; display: block; }
+        .user-badge {
+            background: rgba(255,255,255,0.2);
+            padding: 8px 18px;
+            border-radius: 40px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .role-selector {
+            background: white;
+            border: none;
+            padding: 6px 12px;
+            border-radius: 30px;
+            font-weight: 600;
+            color: #0a4b7a;
+            cursor: pointer;
+        }
+        .logout-btn {
+            background: #ff7043;
+            border: none;
+            padding: 6px 14px;
+            border-radius: 30px;
+            color: white;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        /* navigation tabs */
+        .nav-tabs {
+            display: flex;
+            background: #eef3fc;
+            padding: 0 20px;
+            gap: 8px;
+            flex-wrap: wrap;
+            border-bottom: 1px solid #cde1f0;
+        }
+        .nav-btn {
+            background: transparent;
+            border: none;
+            padding: 14px 24px;
+            font-weight: 600;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            color: #2c5f8a;
+            border-radius: 30px 30px 0 0;
+        }
+        .nav-btn.active {
+            background: white;
+            color: #0a4b7a;
+            border-bottom: 3px solid #0a4b7a;
+            font-weight: 700;
+        }
+
+        /* main content */
+        .dashboard-content {
+            padding: 28px 32px;
+            min-height: 70vh;
+        }
+
+        /* cards & buttons */
+        .card-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 24px;
+            margin-top: 20px;
+        }
+        .card {
+            background: white;
+            border-radius: 24px;
+            padding: 20px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.05);
+            border: 1px solid #e2edf7;
+            transition: all 0.2s;
+        }
+        .card:hover { transform: translateY(-3px); box-shadow: 0 12px 20px rgba(0,0,0,0.08);}
+        .btn-primary {
+            background: #0a4b7a;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 40px;
+            font-weight: 600;
+            cursor: pointer;
+            margin-top: 12px;
+            width: 100%;
+        }
+        .btn-secondary {
+            background: #eef2f7;
+            color: #0a4b7a;
+            border: 1px solid #cbdde9;
+            padding: 8px 16px;
+            border-radius: 40px;
+            cursor: pointer;
+        }
+        .badge {
+            background: #e9f0f9;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            display: inline-block;
+            margin: 5px 0;
+        }
+        .progress-track {
+            background: #eef2fa;
+            border-radius: 12px;
+            padding: 12px;
+            margin-top: 10px;
+        }
+        .flex-between {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .attendance-btn {
+            background: #2ecc71;
+            color: white;
+            border: none;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            cursor: pointer;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        th, td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #e2edf7;
+        }
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background: rgba(0,0,0,0.5);
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+        .modal-content {
+            background: white;
+            padding: 28px;
+            border-radius: 32px;
+            width: 400px;
+            max-width: 90%;
+        }
+        input, select {
+            width: 100%;
+            padding: 12px;
+            margin: 8px 0;
+            border: 1px solid #cbdde9;
+            border-radius: 28px;
+        }
+        .success-msg { color: #2e7d32; background: #e8f5e9; padding: 10px; border-radius: 20px; margin: 10px 0;}
+        .error-msg { color: #c62828; background: #ffebee; padding: 10px; border-radius: 20px;}
+        i { margin-right: 6px; }
+        @media (max-width: 700px) {
+            .dashboard-content { padding: 16px; }
+            .nav-btn { padding: 10px 14px; font-size: 0.8rem;}
+        }
+    </style>
+</head>
+<body>
+<div class="app-container" id="app">
+    <div class="header">
+        <div class="logo">
+            <h2><i class="fas fa-swimmer"></i> AquaFlow Swim School</h2>
+            <span>Learn • Progress • Excel</span>
+        </div>
+        <div class="user-badge">
+            <i class="fas fa-user-circle"></i>
+            <span id="currentUserDisplay">Parent: Sarah Johnson</span>
+            <select id="roleSwitcher" class="role-selector">
+                <option value="parent">👨‍👩 Parent (Sarah)</option>
+                <option value="instructor">🏊 Instructor (Mike)</option>
+                <option value="admin">⚙️ Admin</option>
+            </select>
+            <button id="dummyLogoutBtn" class="logout-btn"><i class="fas fa-sign-out-alt"></i> Logout</button>
+        </div>
+    </div>
+    <div class="nav-tabs" id="navTabsContainer"></div>
+    <div class="dashboard-content" id="mainContent"></div>
+</div>
+
+<script>
+    // ---------- DUMMY DATA ----------
+    let users = {
+        parent: { id: "p1", name: "Sarah Johnson", role: "parent", email: "sarah@email.com" },
+        instructor: { id: "i1", name: "Mike Thompson", role: "instructor", email: "mike@swim.com" },
+        admin: { id: "a1", name: "Admin User", role: "admin", email: "admin@aquaflow.com" }
+    };
+    let students = [
+        { studentId: "s1", parentId: "p1", fullName: "Emma Johnson", age: 8, skillLevel: "beginner", medicalNotes: "None", attendance: 85, progressFeedback: "Great floating!", overall: 70 },
+        { studentId: "s2", parentId: "p1", fullName: "Liam Johnson", age: 6, skillLevel: "beginner", medicalNotes: "Mild asthma", attendance: 92, progressFeedback: "Kicking improved", overall: 65 }
+    ];
+    let classes = [
+        { classId: "c1", className: "Level 1 - Beginners", instructorId: "i1", level: "beginner", capacity: 6, enrolledCount: 2, price: 25, schedule: "Mon/Wed 3:00pm", location: "Main Pool" },
+        { classId: "c2", className: "Intermediate Strokes", instructorId: "i1", level: "intermediate", capacity: 8, enrolledCount: 3, price: 28, schedule: "Tue/Thu 4:00pm", location: "Lane 2" },
+        { classId: "c3", className: "Advanced Technique", instructorId: "i1", level: "advanced", capacity: 5, enrolledCount: 1, price: 32, schedule: "Fri 5:00pm", location: "Deep Pool" }
+    ];
+    let bookings = [
+        { bookingId: "b1", classId: "c1", studentId: "s1", parentId: "p1", classDate: "2026-03-25", status: "confirmed", paymentStatus: "paid", amount: 25, attendanceMarked: false },
+        { bookingId: "b2", classId: "c1", studentId: "s2", parentId: "p1", classDate: "2026-03-25", status: "confirmed", paymentStatus: "paid", amount: 25, attendanceMarked: false }
+    ];
+    let payments = [
+        { paymentId: "pay1", bookingId: "b1", amount: 25, status: "success", createdAt: "2026-03-20" },
+        { paymentId: "pay2", bookingId: "b2", amount: 25, status: "success", createdAt: "2026-03-20" }
+    ];
+    let progressReports = [
+        { reportId: "r1", studentId: "s1", instructorId: "i1", date: "2026-03-18", skillLevel: "beginner", feedback: "Emma is now floating independently!", overallProgress: 75, skills: { floating: "excellent", kicking: "good" } }
+    ];
+    let packages = [
+        { packageId: "pkg1", name: "Monthly - 4 Classes", price: 90, classesCount: 4, validity: 30 },
+        { packageId: "pkg2", name: "Single Class", price: 25, classesCount: 1 }
+    ];
+    let notifications = [];
+
+    // current active user role & view
+    let currentRole = "parent";  // parent, instructor, admin
+    let activeTab = "dashboard";
+
+    // Helper functions
+    function getBookingsForParent() {
+        return bookings.filter(b => b.parentId === users.parent.id);
+    }
+    function getClassesForInstructor() {
+        return classes.filter(c => c.instructorId === users.instructor.id);
+    }
+    function getStudentsForParent() {
+        return students.filter(s => s.parentId === users.parent.id);
+    }
+    function getBookingsForStudent(studentId) {
+        return bookings.filter(b => b.studentId === studentId);
+    }
+
+    // Mark attendance by instructor
+    function markAttendance(bookingId, statusMark) {
+        let booking = bookings.find(b => b.bookingId === bookingId);
+        if (booking) {
+            booking.attendanceMarked = true;
+            // update dummy student attendance increment
+            let student = students.find(s => s.studentId === booking.studentId);
+            if (student) {
+                let newAtt = Math.min(100, student.attendance + 5);
+                student.attendance = newAtt;
+            }
+            alert(`Attendance marked as ${statusMark} for booking ${bookingId}`);
+            renderContent();
+        }
+    }
+
+    function addProgress(studentId, feedbackNote) {
+        let student = students.find(s => s.studentId === studentId);
+        if (student && feedbackNote) {
+            student.progressFeedback = feedbackNote;
+            student.overall = Math.min(100, student.overall + 5);
+            progressReports.push({
+                reportId: "r"+Date.now(), studentId, instructorId: users.instructor.id,
+                date: new Date().toISOString().slice(0,10), feedback: feedbackNote, overallProgress: student.overall
+            });
+            alert(`Progress added for ${student.fullName}`);
+            renderContent();
+        }
+    }
+
+    function bookClass(classId, studentId) {
+        let targetClass = classes.find(c => c.classId === classId);
+        if (!targetClass) return false;
+        if (targetClass.enrolledCount >= targetClass.capacity) {
+            alert("Class is full!");
+            return false;
+        }
+        let existing = bookings.find(b => b.classId === classId && b.studentId === studentId && b.status === "confirmed");
+        if (existing) { alert("Already booked this class!"); return false; }
+        let newBooking = {
+            bookingId: "b"+Date.now(),
+            classId: classId,
+            studentId: studentId,
+            parentId: users.parent.id,
+            classDate: new Date().toISOString().slice(0,10),
+            status: "confirmed",
+            paymentStatus: "paid", // dummy payment auto success
+            amount: targetClass.price,
+            attendanceMarked: false
+        };
+        bookings.push(newBooking);
+        payments.push({ paymentId: "pay"+Date.now(), bookingId: newBooking.bookingId, amount: targetClass.price, status: "success", createdAt: new Date().toISOString().slice(0,10) });
+        targetClass.enrolledCount++;
+        alert(`Successfully booked ${targetClass.className} for student! Payment simulated.`);
+        renderContent();
+        return true;
+    }
+
+    function cancelBooking(bookingId) {
+        let booking = bookings.find(b => b.bookingId === bookingId);
+        if (booking && booking.status === "confirmed") {
+            booking.status = "cancelled";
+            let classObj = classes.find(c => c.classId === booking.classId);
+            if (classObj) classObj.enrolledCount = Math.max(0, classObj.enrolledCount - 1);
+            alert("Booking cancelled.");
+            renderContent();
+        }
+    }
+
+    // Admin methods
+    function addNewClass(className, level, capacity, price, schedule) {
+        let newId = "c"+Date.now();
+        classes.push({
+            classId: newId, className, instructorId: users.instructor.id, level, capacity: parseInt(capacity), enrolledCount: 0,
+            price: parseFloat(price), schedule, location: "Main Pool"
+        });
+        alert("Class added!");
+        renderContent();
+    }
+    function deleteClass(classId) {
+        classes = classes.filter(c => c.classId !== classId);
+        renderContent();
+    }
+
+    // UI Rendering Engine
+    const navDef = {
+        parent: [
+            { id: "dashboard", label: "📊 Dashboard", icon: "fas fa-home" },
+            { id: "bookClass", label: "📅 Book Class", icon: "fas fa-calendar-plus" },
+            { id: "myBookings", label: "📖 My Bookings", icon: "fas fa-bookmark" },
+            { id: "studentsProgress", label: "🏊 Student Tracking", icon: "fas fa-chart-line" },
+            { id: "payments", label: "💳 Payments", icon: "fas fa-credit-card" }
+        ],
+        instructor: [
+            { id: "dashboard", label: "📋 My Dashboard", icon: "fas fa-chalkboard-user" },
+            { id: "myClasses", label: "🏊 Manage Classes", icon: "fas fa-people-arrows" },
+            { id: "attendance", label: "✅ Mark Attendance", icon: "fas fa-clipboard-list" },
+            { id: "studentProgressInstr", label: "📝 Add Progress", icon: "fas fa-pen-fancy" }
+        ],
+        admin: [
+            { id: "dashboard", label: "⚙️ Admin Stats", icon: "fas fa-chart-simple" },
+            { id: "manageUsers", label: "👥 Users Mgmt", icon: "fas fa-users" },
+            { id: "manageClasses", label: "🏛️ Classes Mgmt", icon: "fas fa-school" },
+            { id: "allPayments", label: "💰 All Payments", icon: "fas fa-dollar-sign" }
+        ]
+    };
+
+    function renderNav() {
+        const navContainer = document.getElementById("navTabsContainer");
+        const tabs = navDef[currentRole] || navDef.parent;
+        navContainer.innerHTML = tabs.map(tab => `<button class="nav-btn ${activeTab === tab.id ? 'active' : ''}" data-tab="${tab.id}"><i class="${tab.icon}"></i> ${tab.label}</button>`).join('');
+        document.querySelectorAll('.nav-btn').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                activeTab = btn.dataset.tab;
+                renderNav();
+                renderContent();
+            });
+        });
+    }
+
+    function renderContent() {
+        const mainDiv = document.getElementById("mainContent");
+        if (currentRole === "parent") renderParentView(mainDiv);
+        else if (currentRole === "instructor") renderInstructorView(mainDiv);
+        else if (currentRole === "admin") renderAdminView(mainDiv);
+    }
+
+    function renderParentView(container) {
+        if (activeTab === "dashboard") {
+            let upcoming = getBookingsForParent().filter(b => b.status === "confirmed").slice(0,3);
+            let studentList = getStudentsForParent();
+            container.innerHTML = `
+                <h2><i class="fas fa-tachometer-alt"></i> Parent Dashboard</h2>
+                <div class="card-grid">
+                    <div class="card"><h3>👨‍👩 Welcome ${users.parent.name}</h3><p>Your active students: ${studentList.length}</p><i class="fas fa-child"></i> ${studentList.map(s=>s.fullName).join(', ')}</div>
+                    <div class="card"><h3>📌 Upcoming Classes</h3>${upcoming.length? upcoming.map(b=>{let c=classes.find(cl=>cl.classId===b.classId); return `<p><strong>${c?.className}</strong> on ${b.classDate}</p>`}).join(''):'<p>No upcoming classes</p>'}<button class="btn-secondary" id="gotoBook">+ Book New Class</button></div>
+                    <div class="card"><h3>🏅 Skill Summary</h3>${studentList.map(s=>`<div>${s.fullName}: ${s.skillLevel} (${s.overall}% progress)</div>`).join('')}</div>
+                </div>
+            `;
+            document.getElementById("gotoBook")?.addEventListener("click",()=>{ activeTab="bookClass"; renderNav(); renderContent();});
+        }
+        else if (activeTab === "bookClass") {
+            let studentsList = getStudentsForParent();
+            container.innerHTML = `<h2><i class="fas fa-calendar-plus"></i> Book a Class</h2><div class="card-grid">${classes.map(c=>`
+                <div class="card"><h3>${c.className}</h3><p>Level: ${c.level} | ${c.schedule}</p><p>💰 $${c.price} | Slots: ${c.enrolledCount}/${c.capacity}</p>
+                <select id="studentSelect_${c.classId}">${studentsList.map(s=>`<option value="${s.studentId}">${s.fullName}</option>`).join('')}</select>
+                <button class="btn-primary" onclick="window.bookSpecific('${c.classId}')">Book Now</button></div>
+            `).join('')}</div>`;
+            window.bookSpecific = (classId) => {
+                let sel = document.getElementById(`studentSelect_${classId}`);
+                let studentId = sel?.value;
+                if(studentId) bookClass(classId, studentId);
+                else alert("Select student");
+            };
+        }
+        else if (activeTab === "myBookings") {
+            let myBookings = getBookingsForParent();
+            container.innerHTML = `<h2>📖 My Bookings</h2><div class="card-grid">${myBookings.map(b=>{
+                let c = classes.find(cl=>cl.classId===b.classId);
+                return `<div class="card"><h3>${c?.className}</h3><p>Date: ${b.classDate} | Status: ${b.status}</p><p>Payment: ${b.paymentStatus}</p>${b.status==='confirmed'?`<button class="btn-secondary" onclick="window.cancelBookingUI('${b.bookingId}')">Cancel Booking</button>`:''}</div>`;
+            }).join('')}</div>`;
+            window.cancelBookingUI = cancelBooking;
+        }
+        else if (activeTab === "studentsProgress") {
+            let kids = getStudentsForParent();
+            container.innerHTML = `<h2>🏊 Student Progress & Attendance</h2>${kids.map(s=>{
+                let studentBookings = getBookingsForStudent(s.studentId);
+                let attendedCount = studentBookings.filter(b=>b.attendanceMarked===true).length;
+                return `<div class="card"><h3>${s.fullName} (${s.skillLevel})</h3><div class="progress-track"><p>📈 Overall: ${s.overall}% | Attendance: ${s.attendance}%</p><p>📝 Latest feedback: ${s.progressFeedback || 'No feedback yet'}</p><i class="fas fa-star"></i> Skills: Floating excellent, Kicking good</div></div>`;
+            }).join('')}`;
+        }
+        else if (activeTab === "payments") {
+            let myPayments = payments.filter(p => bookings.some(b=>b.bookingId===p.bookingId && b.parentId===users.parent.id));
+            container.innerHTML = `<h2>💳 Payment History</h2><table><tr><th>Date</th><th>Amount</th><th>Status</th></tr>${myPayments.map(p=>`<tr><td>${p.createdAt}</td><td>$${p.amount}</td><td>${p.status}</td></tr>`).join('')}</table><div class="card"><h3>🎁 Packages</h3>${packages.map(p=>`<p><strong>${p.name}</strong> - $${p.price} (${p.classesCount} classes)</p><button class="btn-secondary" onclick="alert('Demo: Package purchased!')">Buy Package</button>`).join('')}</div>`;
+        }
+    }
+
+    function renderInstructorView(container) {
+        if (activeTab === "dashboard") {
+            let myClassesToday = getClassesForInstructor();
+            container.innerHTML = `<h2>🏊 Instructor Dashboard - ${users.instructor.name}</h2><div class="card-grid"><div class="card"><h3>Today's Classes</h3>${myClassesToday.map(c=>`<p>${c.className} | ${c.schedule}</p>`).join('')}</div><div class="card"><h3>Total Students this week: ${myClassesToday.reduce((acc,c)=>acc+c.enrolledCount,0)}</h3></div></div>`;
+        }
+        else if (activeTab === "myClasses") {
+            let instructorClasses = getClassesForInstructor();
+            container.innerHTML = `<h2>Manage My Classes</h2>${instructorClasses.map(c=>`<div class="card"><h3>${c.className}</h3><p>Enrolled: ${c.enrolledCount}/${c.capacity}</p><p>Schedule: ${c.schedule}</p></div>`).join('')}`;
+        }
+        else if (activeTab === "attendance") {
+            let allBookingsForInstructor = bookings.filter(b => {
+                let classObj = classes.find(c=>c.classId===b.classId);
+                return classObj?.instructorId === users.instructor.id && b.status==="confirmed";
+            });
+            container.innerHTML = `<h2>✅ Mark Attendance</h2>${allBookingsForInstructor.map(b=>{
+                let student = students.find(s=>s.studentId===b.studentId);
+                let classObj = classes.find(c=>c.classId===b.classId);
+                return `<div class="card"><h3>${student?.fullName} - ${classObj?.className}</h3><p>Date: ${b.classDate}</p>${!b.attendanceMarked?`<button class="attendance-btn" onclick="window.markAtt('${b.bookingId}')">Mark Present</button>`:'<span>✅ Attendance already marked</span>'}</div>`;
+            }).join('')}`;
+            window.markAtt = (bid) => markAttendance(bid, "present");
+        }
+        else if (activeTab === "studentProgressInstr") {
+            let allStudentsAll = students;
+            container.innerHTML = `<h2>📝 Add Progress Feedback</h2>${allStudentsAll.map(s=>`<div class="card"><h3>${s.fullName} (${s.skillLevel})</h3><textarea id="feedback_${s.studentId}" placeholder="Write progress notes...">${s.progressFeedback || ''}</textarea><button class="btn-primary" onclick="window.addProg('${s.studentId}')">Save Feedback</button></div>`).join('')}`;
+            window.addProg = (sid) => {
+                let txt = document.getElementById(`feedback_${sid}`).value;
+                if(txt) addProgress(sid, txt);
+            };
+        }
+    }
+
+    function renderAdminView(container) {
+        if (activeTab === "dashboard") {
+            let totalRevenue = payments.reduce((sum,p)=>sum+p.amount,0);
+            let totalBookings = bookings.length;
+            container.innerHTML = `<h2>⚙️ Admin Analytics</h2><div class="card-grid"><div class="card"><h3>💰 Total Revenue</h3><h2>$${totalRevenue}</h2></div><div class="card"><h3>📊 Total Bookings</h3><h2>${totalBookings}</h2></div><div class="card"><h3>👥 Active Students</h3><h2>${students.length}</h2></div></div>`;
+        }
+        else if (activeTab === "manageUsers") {
+            container.innerHTML = `<h2>👥 Manage Users</h2><div class="card"><h3>Parents & Students</h3>${students.map(s=>`<p>${s.fullName} (Parent: ${users.parent.name}) - Skill: ${s.skillLevel}</p>`).join('')}<h3>Instructors</h3><p>Mike Thompson, Lisa Ray</p><button class="btn-secondary" onclick="alert('Add user form (demo)')">+ Add New User</button></div>`;
+        }
+        else if (activeTab === "manageClasses") {
+            container.innerHTML = `<h2>🏛️ Manage Classes</h2><div class="card-grid">${classes.map(c=>`<div class="card"><h3>${c.className}</h3><p>Capacity: ${c.capacity} | Enrolled: ${c.enrolledCount}</p><button class="btn-secondary" onclick="window.delClass('${c.classId}')">Delete Class</button></div>`).join('')}</div><div class="card"><h3>➕ Create New Class</h3><input type="text" id="newClassName" placeholder="Class Name"><input type="text" id="newLevel" placeholder="Level"><input type="number" id="newCapacity" placeholder="Capacity"><input type="number" id="newPrice" placeholder="Price"><input type="text" id="newSchedule" placeholder="Schedule"><button class="btn-primary" id="createClassBtn">Create Class</button></div>`;
+            window.delClass = (cid) => deleteClass(cid);
+            document.getElementById("createClassBtn")?.addEventListener("click",()=>{
+                let name = document.getElementById("newClassName").value;
+                let level = document.getElementById("newLevel").value;
+                let cap = document.getElementById("newCapacity").value;
+                let price = document.getElementById("newPrice").value;
+                let schedule = document.getElementById("newSchedule").value;
+                if(name && level && cap && price) addNewClass(name, level, cap, price, schedule);
+                else alert("Fill all fields");
+            });
+        }
+        else if (activeTab === "allPayments") {
+            container.innerHTML = `<h2>💰 All Payments</h2><table><tr><th>Payment ID</th><th>Amount</th><th>Status</th></tr>${payments.map(p=>`<tr><td>${p.paymentId}</td><td>$${p.amount}</td><td>${p.status}</td></tr>`).join('')}</table>`;
+        }
+    }
+
+    // Role switcher
+    function setRole(role) {
+        currentRole = role;
+        activeTab = "dashboard";
+        let displayName = role==="parent"? "Parent: Sarah Johnson" : role==="instructor"? "Instructor: Mike Thompson" : "Admin: Admin User";
+        document.getElementById("currentUserDisplay").innerText = displayName;
+        renderNav();
+        renderContent();
+    }
+
+    // Event listeners
+    document.getElementById("roleSwitcher").addEventListener("change", (e) => setRole(e.target.value));
+    document.getElementById("dummyLogoutBtn").addEventListener("click", () => {
+        alert("Demo logout (reset to parent)");
+        setRole("parent");
+    });
+
+    // initial load
+    setRole("parent");
+</script>
+</body>
+</html>
